@@ -1,62 +1,63 @@
-# Credit Card Fraud Detection with a Neural Network
+# Credit Card Fraud Detection — Reproducible ML Pipeline
 
-A small end-to-end machine learning project that trains a neural network to flag fraudulent card transactions, then scores new transactions with the saved model.
+An end-to-end Python demonstration of fraud-risk classification using **50,000 synthetic transactions**. It compares a class-weighted logistic regression baseline with an oversampled neural network, selects the model and review threshold on validation data, and evaluates an untouched test set. No real customer or transaction data is used.
 
-## Problem
-Fraud is rare (about 2% of transactions here), so a model that always says "not fraud" would look 98% accurate while catching nothing. This project focuses on **recall and precision for the fraud class**, not just accuracy.
+## Architecture
 
-## Approach
-1. **Data:** A synthetic dataset of 50,000 transactions (amount, hour of day, distance from home, transactions in the last 24 hours, online or in-store). No real or private data is used.
-2. **Class imbalance:** Fraud cases are oversampled in the training set only, so the test set stays realistic.
-3. **Model:** Scikit-learn pipeline with `StandardScaler` and an `MLPClassifier` neural network (two hidden layers: 64 and 32 units, early stopping).
-4. **Evaluation:** Precision, recall, F1, ROC-AUC and a confusion matrix on a held-out 20% test set.
-
-## Results (on the synthetic test set)
-| Metric | Fraud class |
-|---|---|
-| Precision | 0.83 |
-| Recall | 0.96 |
-| F1-score | 0.89 |
-| ROC-AUC | 0.999 |
-
-![Confusion matrix](results/confusion_matrix.png)
-
-> The data is synthetic and the fraud patterns are deliberately easy to separate, so these scores are higher than a real-world system would reach. The goal is to show the full workflow.
-
-## Project structure
-```
-fraud-detection-nn/
-├── data/              # generated dataset (not uploaded)
-├── models/            # saved model (not uploaded)
-├── results/           # charts
-├── src/
-│   ├── generate_data.py
-│   ├── train.py
-│   └── predict.py
-├── requirements.txt
-└── README.md
+```mermaid
+flowchart LR
+    A[Synthetic data] --> B[Stratified train / validation / test]
+    B --> C[Training only: class weights or oversampling]
+    C --> D[Fit baseline and neural network]
+    D --> E[Select model and threshold on validation]
+    E --> F[Untouched test evaluation]
+    E --> G[Local model and review threshold]
+    G --> H[Score and flag for human review]
 ```
 
-## How to run
+## Try it locally
+
+Requires Python 3.12 for the tested dependency versions. From the repository root:
+
 ```bash
-git clone https://github.com/<your-username>/fraud-detection-nn.git
+git clone https://github.com/Charan-polineni/fraud-detection-nn.git
 cd fraud-detection-nn
-python -m venv venv
-venv\Scripts\activate        # Windows (Mac/Linux: source venv/bin/activate)
-pip install -r requirements.txt
-
-python src/generate_data.py   # creates data/transactions.csv
-python src/train.py           # trains, evaluates, saves the model
-python src/predict.py         # scores an example transaction
+python -m venv .venv
+# macOS/Linux: source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+python src/generate_data.py
+python src/train.py
+python src/predict.py
 ```
 
-## Tools
-Python, pandas, NumPy, scikit-learn, matplotlib, joblib
+The run generates a dataset, trains both models, writes metrics and a confusion matrix under `results/`, saves the selected model and its threshold under `models/`, and scores one example transaction. Generated data and trained models are ignored by Git. Only load the joblib artifact you trained locally; untrusted serialized models can execute code.
 
-## Possible next steps
-- Try gradient boosting (XGBoost) and compare with the neural network
-- Tune the decision threshold for the precision/recall trade-off
-- Deploy the model as an endpoint on AWS SageMaker
-- Add model monitoring for data drift
+## Evaluation protocol
 
+- Fraud prevalence is 2%; accuracy alone hides missed fraud cases.
+- Fixed seed (42), stratified 60/20/20 train/validation/test split before oversampling.
+- Logistic regression uses class weights; neural network uses training-only oversampling.
+- Choose a review score threshold from 0.05 to 0.95 by maximizing validation F1 and select the model by validation F1. No test data is used in model or threshold selection.
+- Report precision, recall, F1, ROC-AUC, average precision and confusion counts on the held-out test set. The score is **not calibrated** as a real fraud probability.
 
+### Example results — Python 3.12, synthetic test split (10,000 rows)
+
+| Model | Precision | Recall | F1 | ROC-AUC | Avg. precision |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Logistic regression | 0.908 | 0.890 | 0.899 | 0.995 | 0.941 |
+| Neural network (selected on validation) | 0.961 | 0.870 | 0.913 | 0.997 | 0.959 |
+
+[Complete generated metrics](results/metrics.json) include both validation and test results, thresholds and confusion counts. The selected model has 7 false positives and 26 false negatives in this particular synthetic test. The results are illustrative: deliberately separable data, random stratification, and a small set of features do **not** support production performance claims.
+
+![Held-out confusion matrix](results/confusion_matrix.png)
+
+## Reliability and limitations
+
+- Regression tests verify seeded generation, split isolation, training-only resampling, threshold selection and validated inference input.
+- The GitHub Actions workflow runs tests and the complete generate/train/score pipeline on Python 3.12.
+- This local portfolio project is separate from employer systems. It is not a live payment decision system or a substitute for human review. Actual deployment would require timestamp-based validation, data drift monitoring, calibration, secure artifact storage and business-defined cost thresholds.
+- Future improvements: versioned experiment tracking, an authenticated scoring service, realistic temporal validation and drift simulation.
+
+The demo is AI-assisted, with the implemented pipeline and validation documented in its pull request.
