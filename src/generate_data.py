@@ -2,10 +2,10 @@
 import numpy as np
 import pandas as pd
 
-RNG = np.random.default_rng(42)
-
-
-def generate(n_rows: int = 50_000, fraud_rate: float = 0.02) -> pd.DataFrame:
+def generate(n_rows: int = 50_000, fraud_rate: float = 0.02, seed: int = 42) -> pd.DataFrame:
+    if n_rows < 2 or not 0 < fraud_rate < 1 or not 0 < int(n_rows * fraud_rate) < n_rows:
+        raise ValueError("dataset must contain both classes")
+    RNG = np.random.default_rng(seed)
     n_fraud = int(n_rows * fraud_rate)
     n_legit = n_rows - n_fraud
 
@@ -29,7 +29,7 @@ def generate(n_rows: int = 50_000, fraud_rate: float = 0.02) -> pd.DataFrame:
     })
 
     df = pd.concat([legit, fraud], ignore_index=True)
-    return df.sample(frac=1, random_state=42).reset_index(drop=True)
+    return df.sample(frac=1, random_state=seed).reset_index(drop=True)
 
 
 if __name__ == "__main__":
