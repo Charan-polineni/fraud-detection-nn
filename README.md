@@ -61,3 +61,9 @@ The run generates a dataset, trains both models, writes metrics and a confusion 
 - Future improvements: versioned experiment tracking, an authenticated scoring service, realistic temporal validation and drift simulation.
 
 The demo is AI-assisted, with the implemented pipeline and validation documented in its pull request.
+
+## Design decisions
+
+Use a seeded stratified split on synthetic data and compare a class-weighted logistic regression baseline with a neural network. Select the model and threshold on validation data before evaluating the held-out test set.
+
+A random split is convenient for this synthetic fixture but cannot measure temporal drift. With authorized timestamped data, use time-based splits, calibration, drift monitoring and a secured scoring service.
